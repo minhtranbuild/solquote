@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolQuote — Solana Pay Milestone &amp; USDC Invoice Tool</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <div class="badge-sq">SQ</div>
+      <div>
+        <h1>SolQuote — Solana Pay Invoice &amp; Settlement Verifier</h1>
+        <p>Open-Source • Zero Backend • SPL USDC &amp; Native SOL</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-sm" id="btn-share-link">Copy Client Pay Link</button>
+      <button class="btn btn-sm" id="btn-print" onclick="window.print()">Print / Save PDF</button>
+      <a class="btn btn-sol btn-sm" href="https://github.com/minhtranbuild/solquote" target="_blank" rel="noopener">GitHub Repo</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- LEFT: EDITOR -->
+    <section class="card editor-col no-print">
+      <div class="card-hdr">
+        <div>
+          <h2>1. Milestone Invoice &amp; Solana Pay Config</h2>
+          <p class="sub">Generates a standard <code>solana:</code> transfer URI with a unique reference key.</p>
+        </div>
+        <button class="btn btn-sm" id="btn-new-ref">New Reference Key</button>
+      </div>
+
+      <div class="fg">
+        <div class="field">
+          <label for="sq-network">Solana Network</label>
+          <select id="sq-network">
+            <option value="mainnet">Mainnet-Beta (Real USDC / SOL)</option>
+            <option value="devnet">Devnet (Testnet USDC / SOL)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sq-token">Settlement Asset</label>
+          <select id="sq-token">
+            <option value="USDC">USDC (SPL Token)</option>
+            <option value="SOL">SOL (Native)</option>
+          </select>
+        </div>
+
+        <div class="field full">
+          <label for="sq-recipient">Recipient Solana Wallet Address (Root Public Key, NOT Token ATA)</label>
+          <input id="sq-recipient" class="mono" placeholder="Base58 Solana public key (32 bytes)" />
+          <div class="err-text" id="recipient-err" style="display:none;"></div>
+        </div>
+
+        <div class="field">
+          <label for="sq-inv-no">Invoice / Milestone #</label>
+          <input id="sq-inv-no" />
+        </div>
+        <div class="field">
+          <label for="sq-due">Due Date</label>
+          <input id="sq-due" type="date" />
+        </div>
+
+        <div class="field">
+          <label for="sq-from">Your Name / Studio</label>
+          <input id="sq-from" />
+        </div>
+        <div class="field">
+          <label for="sq-to">Client / DAO Name</label>
+          <input id="sq-to" />
+        </div>
+
+        <div class="field full">
+          <label for="sq-rpc">Custom Solana RPC URL (Optional — recommended if public RPC returns 403/CORS)</label>
+          <input id="sq-rpc" class="mono" placeholder="e.g. https://mainnet.helius-rpc.com/?api-key=YOUR_KEY" />
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <label>Milestone Line Items</label>
+          <button class="btn btn-sm" id="btn-add-item">+ Add Milestone</button>
+        </div>
+        <table class="items">
+          <thead>
+            <tr><th style="width:52%;">Deliverable</th><th style="width:16%;">Qty</th><th style="width:22%;">Rate</th><th style="width:10%;"></th></tr>
+          </thead>
+          <tbody id="items-body"></tbody>
+        </table>
+      </div>
+
+      <div class="fg" style="margin-top:14px;">
+        <div class="field">
+          <label for="sq-discount">Discount (%)</label>
+          <input id="sq-discount" type="number" min="0" max="100" step="1" />
+        </div>
+        <div class="field">
+          <label for="sq-notes">Invoice Notes</label>
+          <input id="sq-notes" />
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: PRINTABLE INVOICE + SOLANA PAY QR + VERIFIER -->
+    <section class="sheet" id="invoice-sheet">
+      <div class="sheet-top">
+        <div>
+          <div class="doc-tag">SOLANA PAY INVOICE</div>
+          <div style="font-weight:700;font-size:15px;margin-top:4px;" id="p-from"></div>
+          <div style="font-size:12px;color:var(--muted);" id="p-network-badge"></div>
+        </div>
+        <div class="meta-right">
+          <div><strong>Invoice:</strong> <span id="p-inv-no"></span></div>
+          <div><strong>Due:</strong> <span id="p-due"></span></div>
+          <div><strong>Asset:</strong> <span id="p-asset"></span></div>
+        </div>
+      </div>
+
+      <div class="parties">
+        <div>
+          <h4>Billed To</h4>
+          <div style="font-weight:700;" id="p-to"></div>
+        </div>
+        <div>
+          <h4>Settlement Wallet</h4>
+          <div class="mono" style="word-break:break-all;font-size:11.5px;" id="p-recipient"></div>
+        </div>
+      </div>
+
+      <table class="inv">
+        <thead>
+          <tr><th>Deliverable / Milestone</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Subtotal</th></tr>
+        </thead>
+        <tbody id="p-items"></tbody>
+      </table>
+
+      <div style="display:flex;justify-content:flex-end;font-size:14px;gap:24px;padding-top:6px;">
+        <div><strong>Total Due:</strong> <span style="font-size:20px;font-weight:800;color:var(--sol);" id="p-total"></span></div>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:8px;" id="p-notes"></div>
+
+      <div class="pay-box">
+        <div class="qr-wrap" id="qr-container" aria-label="Solana Pay QR Code"></div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <strong style="font-size:14px;">Scan with Phantom / Solflare</strong>
+            <span class="status-pill st-wait" id="pay-status">Awaiting Payment</span>
+          </div>
+          <div class="mono" style="word-break:break-all;font-size:11px;color:var(--muted);margin-bottom:8px;">
+            <strong>Reference:</strong> <span id="p-ref"></span>
+          </div>
+          <div class="mono" style="word-break:break-all;font-size:11px;background:#fff;border:1px solid var(--border);padding:7px;border-radius:6px;margin-bottom:10px;" id="p-uri"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;" class="no-print">
+            <a class="btn btn-sol btn-sm" id="btn-open-wallet" href="#">Open Wallet</a>
+            <button class="btn btn-sm" id="btn-copy-uri" type="button">Copy URI</button>
+            <button class="btn btn-mint btn-sm" id="btn-verify-tx" type="button">Verify On-Chain</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="verify-panel no-print" id="verify-panel">
+        <div id="verify-msg">Click <strong>Verify On-Chain</strong> after paying to validate the exact recipient, mint, and amount via Solana JSON-RPC.</div>
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap;">
+          <input id="manual-sig" class="mono" style="max-width:340px;" placeholder="Optional: paste Tx signature to verify directly" />
+          <button class="btn btn-sm" id="btn-verify-sig" type="button">Check Signature</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-svg@1.1.0/lib/qrcode.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
